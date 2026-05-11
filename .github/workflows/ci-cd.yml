@@ -18,26 +18,26 @@ jobs:
           node-version: 20
 
       - name: Install Dependencies
-        run: npm install
+        run: npm install -g pnpm && pnpm install
 
       - name: Build Project
-        run: npm run build
+        run: pnpm build
 
-  # --- THIS IS THE NEW DEPLOYMENT PART FOR YOUR ASSIGNMENT ---
   deploy:
-    needs: build # This ensures it only deploys if the build is successful
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - name: Deploy to EC2 via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }} # Using the name with the underscore!
+          username: ${{ secrets.EC2USERNAME }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
-            # Navigate to your app folder (adjust path if needed)
-            # Restart your app/container
             echo "Successfully connected to AWS EC2"
-            sudo docker stop my-web-app || true
-            sudo docker rm my-web-app || true
-            sudo docker run -d -p 80:80 --name my-web-app nginx:alpine
+            cd /home/ec2-user/Myapp
+            git pull origin main
+            npm install -g pnpm
+            pnpm install
+            pnpm build
+            pm2 restart my-web-app || pm2 start npm --name "my-web-app" -- start
