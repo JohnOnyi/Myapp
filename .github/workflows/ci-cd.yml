@@ -8,7 +8,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -23,3 +22,22 @@ jobs:
 
       - name: Build Project
         run: npm run build
+
+  # --- THIS IS THE NEW DEPLOYMENT PART FOR YOUR ASSIGNMENT ---
+  deploy:
+    needs: build # This ensures it only deploys if the build is successful
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to EC2 via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }} # Using the name with the underscore!
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            # Navigate to your app folder (adjust path if needed)
+            # Restart your app/container
+            echo "Successfully connected to AWS EC2"
+            sudo docker stop my-web-app || true
+            sudo docker rm my-web-app || true
+            sudo docker run -d -p 80:80 --name my-web-app nginx:alpine
